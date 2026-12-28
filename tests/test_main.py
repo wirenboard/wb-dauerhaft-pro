@@ -198,6 +198,8 @@ def test_journal_detection_accepts_own_stream(tmp_path, monkeypatch):
         assert main_mod._detect_journal_stderr() is True
         monkeypatch.setenv("JOURNAL_STREAM", f"{stat.st_dev}:{stat.st_ino + 1}")
         assert main_mod._detect_journal_stderr() is False  # another stream
+        monkeypatch.setenv("JOURNAL_STREAM", f"{stat.st_dev + 1}:{stat.st_ino}")
+        assert main_mod._detect_journal_stderr() is False  # another device
 
 
 def _write_config(tmp_path, content) -> str:
