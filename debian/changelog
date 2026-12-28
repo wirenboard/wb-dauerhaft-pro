@@ -1,3 +1,10 @@
+wb-dauerhaft-pro (1.1.1) stable; urgency=medium
+
+  * Tests: check the journald stream detection against a real stderr file instead of
+    a global os.fstat mock, which broke pytest >= 9.2 output capture
+
+ -- Nikolay Korotkiy <nikolay.korotkiy@wirenboard.com>  Mon, 28 Dec 2026 13:35:08 +0400
+
 wb-dauerhaft-pro (1.1.0) stable; urgency=medium
 
   * Exit with 7 when no devices are configured, after clearing the config-error report
