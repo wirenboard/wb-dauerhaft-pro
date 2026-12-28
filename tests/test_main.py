@@ -7,9 +7,9 @@ argument error (2), and the journald stream detection does not misfire.
 """
 
 import json
+import os
 import signal
 import threading
-from types import SimpleNamespace
 
 import pytest
 
@@ -181,16 +181,23 @@ def test_journal_detection_rejects_foreign_streams(monkeypatch):
     assert main_mod._detect_journal_stderr() is False  # malformed value
 
 
-def test_journal_detection_accepts_own_stream(monkeypatch):
+def test_journal_detection_accepts_own_stream(tmp_path, monkeypatch):
     """
     When (dev, inode) from $JOURNAL_STREAM match stderr, the detector returns
     True (otherwise systemd would get the StreamHandler and per-level journal
     priorities would be lost) — pins the load-bearing == comparison.
+
+    stderr is a real file here rather than a mocked os.fstat: a global fstat
+    mock leaks into pytest's own output capture, which also calls os.fstat.
     """
     # pylint: disable=protected-access
-    monkeypatch.setattr("os.fstat", lambda _fd: SimpleNamespace(st_dev=42, st_ino=1337))
-    monkeypatch.setenv("JOURNAL_STREAM", "42:1337")
-    assert main_mod._detect_journal_stderr() is True
+    with open(tmp_path / "stderr", "w", encoding="utf-8") as fake_stderr:
+        monkeypatch.setattr("sys.stderr", fake_stderr)
+        stat = os.fstat(fake_stderr.fileno())
+        monkeypatch.setenv("JOURNAL_STREAM", f"{stat.st_dev}:{stat.st_ino}")
+        assert main_mod._detect_journal_stderr() is True
+        monkeypatch.setenv("JOURNAL_STREAM", f"{stat.st_dev}:{stat.st_ino + 1}")
+        assert main_mod._detect_journal_stderr() is False  # another stream
 
 
 def _write_config(tmp_path, content) -> str:
